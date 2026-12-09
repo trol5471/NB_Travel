@@ -1,24 +1,15 @@
-export type Mode = 'Local bus' | 'Intercity bus' | 'Rail' | 'Ferry';
-export type Status = 'verified' | 'due' | 'outdated' | 'unknown';
-export interface Fare { id: string; label: string; amount: number | null; unit: string; category: 'adult' | 'student' | 'all'; validity: string; eligibility: string; source: string; verified: string; status: Status; }
-export interface Provider { id: string; name: string; mode: Mode; area: string[]; description: string; source: string; booking: string; fares: Fare[]; local: boolean; }
-const checked = '2026-12-08';
-const fare = (id:string,label:string,amount:number|null,unit:string,category:Fare['category'],validity:string,eligibility:string,source:string,verified=checked,status:Status='verified'):Fare=>({id,label,amount,unit,category,validity,eligibility,source,verified,status});
-export const providers: Provider[] = [
- {id:'codiac',name:'Codiac Transpo',mode:'Local bus',area:['Moncton','Dieppe','Riverview'],description:'Regional public transit across Greater Moncton, including accessible service options.',source:'https://www.codiactranspo.ca/moncton-transport/fares',booking:'https://www.codiactranspo.ca/moncton-transport/fares',local:true,fares:[fare('c-adult-single','Single ride',3,'ride','adult','One boarding; exact cash fare.','$3 cash fare.','https://www.codiactranspo.ca/moncton-transport/fares'),fare('c-student-single','Student single ride',3,'ride','student','One boarding.','Student rate listed at same $3 price.','https://www.codiactranspo.ca/moncton-transport/fares'),fare('c-adult-pass','30-day pass',73,'30 days','adult','Unlimited travel for 30 consecutive days from first scan.','Adult fare.','https://www.codiactranspo.ca/moncton-transport/fares'),fare('c-student-pass','Student 30-day pass',58,'30 days','student','Unlimited travel for 30 consecutive days from first scan.','Full-time post-secondary or high school students in service area; student ID/eligibility applies.','https://www.codiactranspo.ca/moncton-transport/fares')]},
- {id:'fredericton',name:'Fredericton Transit',mode:'Local bus',area:['Fredericton'],description:'City bus service with open payment, monthly passes, and student U-Pass programs.',source:'https://www.fredericton.ca/resident-services/fredericton-transit/fares',booking:'https://www.fredericton.ca/resident-services/fredericton-transit/fares',local:true,fares:[fare('f-adult-single','Single ride',3,'ride','all','One ride; transfers available on request.','Passengers age 6 and above.','https://www.fredericton.ca/resident-services/fredericton-transit/fares'),fare('f-student-pass','Student monthly pass',60,'calendar month','student','Monthly pass.','Proof of age/student ID required. U-Pass arrangements also serve participating institutions.','https://www.fredericton.ca/resident-services/fredericton-transit/fares'),fare('f-adult-pass','Adult monthly pass',85,'calendar month','adult','Monthly pass.','Adult.','https://www.fredericton.ca/resident-services/fredericton-transit/fares')]},
- {id:'saintjohn',name:'Saint John Transit',mode:'Local bus',area:['Saint John'],description:'City bus and regional Comex service with cash, paper passes, and mobile ticketing.',source:'https://saintjohn.ca/en/transit/fares-and-passes',booking:'https://saintjohn.ca/en/transit/fares-and-passes',local:true,fares:[fare('s-adult-single','Single ride',3,'ride','all','One ride; exact cash fare.','Age 7 and over.','https://saintjohn.ca/en/transit/fares-and-passes'),fare('s-student-pass','Student monthly pass',73.7,'calendar month','student','Valid from the first through the final day of the month.','Student with school ID. SJTRides app discount may require student validation.','https://saintjohn.ca/en/transit/fares-and-passes'),fare('s-adult-pass','Adult monthly pass',83.5,'calendar month','adult','Valid from the first through the final day of the month.','Age 15 and over.','https://saintjohn.ca/en/transit/fares-and-passes')]},
- {id:'maritime',name:'Maritime Bus',mode:'Intercity bus',area:['Moncton','Fredericton','Saint John','Edmundston','Bathurst','Miramichi'],description:'Intercity coach connections across the Maritime provinces. Fares depend on your route and travel date.',source:'https://www.maritimebus.com/en/plan-your-trip/planning-schedules',booking:'https://www.maritimebus.com/en/plan-your-trip/planning-schedules',local:false,fares:[fare('m-variable','Route fare',null,'trip','all','Varies by route, date, and availability.','Check the booking page for a live price.','https://www.maritimebus.com/en/plan-your-trip/planning-schedules')]},
- {id:'via',name:'VIA Rail Canada',mode:'Rail',area:['Moncton','Miramichi','Bathurst','Campbellton'],description:'The Ocean passenger train links New Brunswick communities with destinations in Atlantic Canada.',source:'https://www.viarail.ca/en/plan/book-travel',booking:'https://www.viarail.ca/en/plan/book-travel',local:false,fares:[fare('v-variable','Route fare',null,'trip','all','Varies by route, date, and fare class.','Check VIA Rail for live availability and price.','https://www.viarail.ca/en/plan/book-travel')]},
- {id:'ferries',name:'NB Ferry Services',mode:'Ferry',area:['Saint John','Deer Island','Grand Manan','Kingston Peninsula','Gagetown','Belleisle Bay'],description:'Provincial ferry links connect communities across New Brunswick rivers and bays. Most provincial ferries are free; schedules vary.',source:'https://www.gnb.ca/en/topic/driving-transportation/bridges-ferries/ferries.html',booking:'https://www.gnb.ca/en/topic/driving-transportation/bridges-ferries/ferries.html',local:false,fares:[fare('nb-free','Provincial ferry crossing',0,'crossing','all','Applies to ferries operated by the Province of New Brunswick.','Some island routes are operated by other providers and may charge a fare. Check the official service page.','https://www.gnb.ca/en/topic/driving-transportation/bridges-ferries/ferries.html')]}
-];
-export const cities=['Moncton','Fredericton','Saint John','Edmundston','Bathurst','Miramichi'];
-// Thresholds are separate from the source-check date. Loading the app never changes a record's date.
-export const verificationThresholds={dueAfterDays:60,outdatedAfterDays:90};
-export function verificationStatus(verified:string):Status{
- const age=Math.floor((Date.now()-new Date(`${verified}T00:00:00`).getTime())/86_400_000);
- if(!Number.isFinite(age)||age<0)return 'unknown';
- if(age>verificationThresholds.outdatedAfterDays)return 'outdated';
- if(age>=verificationThresholds.dueAfterDays)return 'due';
- return 'verified';
-}
+import { providers as records, coverageRecords } from './data/providers';
+import { communities } from './data/regions';
+import type { Fare as DataFare, Provider as DataProvider } from './data/model';
+export * from './data/model';
+export { coverageRecords, regionalContacts, routes, providers as providerRecords } from './data/providers';
+export { regions, communities } from './data/regions';
+
+// Compatibility view used by the fare comparison and calculator screens.
+export type Fare = DataFare;
+export type Provider = DataProvider & { area: string[]; local: boolean };
+export const providers: Provider[] = records.map(p => {
+  const area = [...new Set(coverageRecords.filter(c=>c.providerId===p.id&&c.communityId).map(c=>communities.find(x=>x.id===c.communityId)?.name).filter((x):x is string=>!!x))];
+  return { ...p, area, local: p.categories.includes('public-transit') };
+});
+export const cities = communities.filter(c=>c.kind==='city'||c.kind==='town').map(c=>c.name);
